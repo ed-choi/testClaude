@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   Linking,
+  NativeSyntheticEvent,
+  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -12,6 +14,36 @@ import {
   useCameraDevice,
   useCameraPermission,
 } from 'react-native-vision-camera';
+import { ArCoreView, ArPose, ArStatus } from './src/ar/ArCoreView';
+import { DepthLegend } from './src/ar/DepthLegend';
+import { Gimbal, GimbalHandle } from './src/gimbal/Gimbal';
+
+/** Android: ARCore depth map with a three.js gimbal showing the phone's pose. */
+function ArScreen() {
+  const gimbal = useRef<GimbalHandle>(null);
+
+  const onPose = useCallback((e: NativeSyntheticEvent<ArPose>) => {
+    gimbal.current?.setPose(e.nativeEvent);
+  }, []);
+
+  const onStatus = useCallback((e: NativeSyntheticEvent<ArStatus>) => {
+    const { status, message } = e.nativeEvent;
+    gimbal.current?.setStatus(status === 'tracking' ? null : message);
+  }, []);
+
+  return (
+    <View style={styles.container}>
+      <StatusBar hidden />
+      <ArCoreView
+        style={StyleSheet.absoluteFill}
+        onPose={onPose}
+        onStatus={onStatus}
+      />
+      <Gimbal ref={gimbal} style={styles.gimbal} />
+      <DepthLegend style={styles.legend} />
+    </View>
+  );
+}
 
 function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
@@ -35,6 +67,10 @@ function App() {
     );
   }
 
+  if (Platform.OS === 'android') {
+    return <ArScreen />;
+  }
+
   if (device == null) {
     return (
       <View style={styles.center}>
@@ -56,6 +92,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: 'black',
+  },
+  gimbal: {
+    position: 'absolute',
+    top: 24,
+    left: 16,
+  },
+  legend: {
+    position: 'absolute',
+    bottom: 64,
+    left: 16,
   },
   center: {
     flex: 1,

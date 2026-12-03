@@ -15,6 +15,8 @@ jest.mock('react-native-vision-camera', () => ({
   }),
 }));
 
+jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
+
 test('renders correctly', async () => {
   await ReactTestRenderer.act(() => {
     ReactTestRenderer.create(<App />);
